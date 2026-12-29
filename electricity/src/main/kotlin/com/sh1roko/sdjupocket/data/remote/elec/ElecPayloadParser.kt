@@ -68,8 +68,7 @@ object ElecPayloadParser {
             ) invalidPage()
             val points = flow(month, response, ssdm)
             // A shifted or repeated page must not stand in for missing records. Dates alone are not unique.
-            if (points.any { it.sortTime in priorTimes }) invalidPage()
-            points.mapTo(priorTimes) { it.sortTime }
+            for (point in points) if (!priorTimes.add(point.sortTime)) invalidPage()
             result.addAll(points)
         }
         return result.sortedBy { it.sortTime }

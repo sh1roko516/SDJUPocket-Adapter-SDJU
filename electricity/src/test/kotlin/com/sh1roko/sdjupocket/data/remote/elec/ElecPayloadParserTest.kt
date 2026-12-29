@@ -80,6 +80,7 @@ class ElecPayloadParserTest {
     @Test fun incompleteOrRepeatedPagesCannotAdvanceBackfill() {
         for (bad in listOf(
             page(1, 3, "01"), page(1, 3, "01", "02", size = 0),
+            page(1, 2, "03", "03"), page(1, 3, "03 08:00:00", "03T08:00:00"),
             page(1, 1_000_000, "01", "02"), page(1, 100, "01", size = 1),
             response("""{"pageNo":1,"list":[]}"""),
         )) {
