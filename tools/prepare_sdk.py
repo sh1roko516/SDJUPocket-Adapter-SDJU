@@ -45,10 +45,18 @@ def main():
         if actual != version:
             raise SystemExit(f"Expected adapter-api {version}, found {actual} at {revision}")
         sdk = project / "adapter-api/src/main/kotlin/com/sh1roko/sdjupocket"
-        # data/model is shared with other contracts; pin only the four schedule inputs.
+        # Several contracts share data/model. Pin just the files used by each adapter.
         models = sdk / "data/model"
         contracts = {
             "academic": sorted((sdk / "contracts/academic").glob("*.kt")),
+            "card": [
+                sdk / "contracts/card/CardHistory.kt", models / "CardModels.kt",
+                sdk / "data/remote/card/CardDataSource.kt",
+            ],
+            "electricity": [
+                sdk / "contracts/electricity/ElectricityService.kt",
+                models / "ElecReading.kt", models / "ElectricityHistory.kt",
+            ],
             "notice": sorted((sdk / "contracts/notice").glob("*.kt")),
             "schedule": [models / f"{name}.kt" for name in (
                 "ScheduleIndex", "ScheduleModels", "SchedulePayload", "SchoolSchedule"
