@@ -111,21 +111,31 @@ def check_publication(name, modules, sources, parts):
         if metadata["component"][key] != expected or pom.findtext("{*}" + xml_key) != expected:
             raise ValueError(f"Unexpected {key} for {module}")
 
-    dependencies = {"sdju-" + m: modules[m]["version"] for m in modules[name]["requires"]}
-    gradle_deps = {dep["module"]: dep["version"]["requires"]
-                   for variant in metadata["variants"] for dep in variant.get("dependencies", [])
-                   if dep["group"] == GROUP}
-    pom_deps = {dep.findtext("{*}artifactId"): dep.findtext("{*}version")
-                for dep in pom.findall("{*}dependencies/{*}dependency") if dep.findtext("{*}groupId") == GROUP}
-    if pom_deps != dependencies or gradle_deps != dependencies:
-        raise ValueError(f"Unexpected local dependencies for {module}")
+    # A public constructor exposes epay in sdju-card. Other internal dependencies
+    # are implementation details. A correct compile graph cannot repair a broken runtime.
+    deps = sorted(("sdju-" + m, modules[m]["version"]) for m in modules[name]["requires"])
+    api = deps if name == "card" else []
+    pom_deps = sorted((dep.findtext("{*}artifactId"), dep.findtext("{*}version"), dep.findtext("{*}scope"))
+                      for dep in pom.findall("{*}dependencies/{*}dependency") if dep.findtext("{*}groupId") == GROUP)
+    if pom_deps != [(m, v, "compile" if (m, v) in api else "runtime") for m, v in deps]:
+        raise ValueError(f"Unexpected local dependencies for {module} in POM")
 
-    jars = {f"{module}-{version}{suffix}": digest(parts[suffix]) for suffix in (".jar", "-sources.jar")}
-    artifacts = [item for v in metadata["variants"] for item in v["files"]]
-    if {item["name"] for item in artifacts} != jars.keys() or any(
-        item["url"] != item["name"] or item["sha256"] != jars[item["name"]] for item in artifacts
-    ):
-        raise ValueError(f"Stale JAR or metadata for {module}")
+    variants = {item["name"]: item for item in metadata["variants"]}
+    required = {"apiElements": api, "runtimeElements": deps, "sourcesElements": []}
+    if variants.keys() != required.keys() or len(variants) != len(metadata["variants"]):
+        raise ValueError(f"Unexpected variants for {module}")
+    for key, expected in required.items():
+        variant = variants[key]
+        actual = sorted((d["module"], d["version"]["requires"]) for d in variant.get("dependencies", [])
+                        if d["group"] == GROUP)
+        if actual != expected:
+            raise ValueError(f"Unexpected local dependencies for {module} in {key}")
+        suffix = "-sources.jar" if key == "sourcesElements" else ".jar"
+        jar = f"{module}-{version}{suffix}"
+        artifacts = variant["files"]
+        if (len(artifacts) != 1 or artifacts[0]["name"] != jar or artifacts[0]["url"] != jar
+                or artifacts[0]["sha256"] != digest(parts[suffix])):
+            raise ValueError(f"Stale JAR or metadata for {module} in {key}")
 
     prefix = name + "/src/main/kotlin/"
     expected = {p[len(prefix):]: data for p, data in sources.items() if p.startswith(prefix)}

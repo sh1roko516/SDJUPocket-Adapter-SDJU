@@ -62,6 +62,15 @@ class DistributionTest(unittest.TestCase):
         wrong = {**modules, "card": {**modules["card"], "requires": []}}
         with self.assertRaisesRegex(ValueError, "dependencies"):
             release.check_publication("card", wrong, self.files, parts)
+        for variant_name in ("apiElements", "runtimeElements"):
+            metadata = json.loads(parts[".module"])
+            variant = next(v for v in metadata["variants"] if v["name"] == variant_name)
+            variant["dependencies"] = [d for d in variant["dependencies"] if d["group"] != release.GROUP]
+            with self.subTest(missing=variant_name), self.assertRaisesRegex(ValueError, variant_name):
+                release.check_publication("card", modules, self.files, {**parts, ".module": json.dumps(metadata)})
+        with self.assertRaisesRegex(ValueError, "POM"):
+            pom = parts[".pom"].replace(b"<scope>compile</scope>", b"<scope>runtime</scope>")
+            release.check_publication("card", modules, self.files, {**parts, ".pom": pom})
         stale = {**self.files, "card/src/main/kotlin/Changed.kt": b"updated"}
         with self.assertRaisesRegex(ValueError, "sources"):
             release.check_publication("card", modules, stale, parts)
