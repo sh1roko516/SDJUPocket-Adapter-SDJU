@@ -74,6 +74,32 @@ Windows 使用 `.\gradlew.bat`。已有依赖缓存时，两条命令均可追�
 - 本地 Maven 仓库位于 `build/repository/`，发布组为 `com.sh1roko.sdjupocket.adapters`。运行 `./gradlew :card:publish` 会同时生成 `sdju-card`、`sdju-epay` 和 `sdju-json`。运行 `./gradlew :electricity:publish` 可单独生成 `sdju-electricity`。[各模块版本](gradle.properties)独立维护。主分支 CI 保留三天构建产物。
 - 宿主使用同一份源码和测试编译独立 JVM 模块，按提交、接口版本与文件摘要核对。原生适配器随应用构建和升级。声明式组件入口不接受 JAR。
 
+## 独立发行
+
+[发行工作流](.github/workflows/notice.yml)在主分支构建后生成两份压缩包和一份摘要，构建产物保留三天。[发行版本](gradle.properties)由 `adapterBundleVersion` 指定，独立于应用、SDK 和各业务模块。例如发行包 0.1.0 可同时包含资讯 0.1.1 和课表 0.1.0。
+
+| 文件 | 用途 |
+| --- | --- |
+| `sdju-sources.zip` | 主应用维护者审阅和同步。包含八个业务模块的源码、测试、七份接口摘要、共享 JSON 源码、版本配置及许可证。`manifest.json` 记录仓库提交、SDK 基线、直接依赖、各模块版本和逐文件 SHA-256 |
+| `sdju-maven.zip` | JVM 开发验证。解压到空目录并将该目录作为本地 Maven 仓库地址，各模块使用固定版本。只包含九个模块相应版本的 JAR、源码 JAR、POM 和 Gradle 元数据。SDK 及第三方依赖另行提供 |
+| `SHA256SUMS` | 核对两份下载文件的完整性。摘要与包来自同一次构建，来源仍需通过受信任的提交核对 |
+
+在干净的提交上完成上方的 SDK 准备和 `check publish` 后执行以下命令。打包脚本只从 Git 的 `HEAD` 读取发行源码，打包前会核对本地 Maven 产物的版本、依赖、JAR 摘要和源码。若源码有修改，请先提交再重新构建。
+
+```shell
+python -B -m unittest discover -s tools
+python -B tools/package_release.py
+python -B tools/package_release.py --verify-sources build/release/sdju-sources.zip
+```
+
+产物在 `build/release/`。要独立复核下载的源码包，在已审核的对应提交上运行最后一条命令，把路径替换为下载文件即可。该步骤无须 Gradle，也不会执行包内代码。主应用编译审核过的源码，应用内插件管理器不加载这两种压缩包。
+
+### 创建发行草稿
+
+1. 提交并合入模块版本、发行版本与更新记录。在 GitHub Actions 的 **SDJU adapters** 中选择 **main**，填写与 `adapterBundleVersion` 一致的三段版本号，例如 `0.1.0`。留空只做构建。
+2. 工作流检查产物后以运行对应的提交创建 `v0.1.0` 形式的草稿。默认构建只读仓库，仅草稿任务具有写权限。已有同名标签、草稿或版本时停止，不覆盖已有内容。
+3. 维护者复核目标提交、发行说明、接口变更及压缩包后再手动发布。主应用仍需同步、审核和重新构建。
+
 ## 修改和交付
 
 在本仓库修改学校接口、解析规则或样本。新增依赖、入口或请求域名时，需要宿主单独评审。先用合成响应覆盖正常和异常路径，更新版本与 [CHANGELOG](CHANGELOG.md)，提交后再在主仓用 `python -B tools/sdk/sdju.py --from ../SDJUPocket-Adapter-SDJU` 同步，审核差异并重新构建应用。不要提交真实网页、凭据、学生信息或带票据的链接。
