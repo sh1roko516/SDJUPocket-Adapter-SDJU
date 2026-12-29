@@ -33,4 +33,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "SDJUPocket-Adapter-SDJU"
-include(":notice")
+include(":json", ":notice", ":schedule")

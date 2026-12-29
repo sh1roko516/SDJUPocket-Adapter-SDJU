@@ -44,14 +44,20 @@ def main():
         actual = property_value(project / "gradle.properties", "adapterApiVersion", r"\d+\.\d+\.\d+")
         if actual != version:
             raise SystemExit(f"Expected adapter-api {version}, found {actual} at {revision}")
-        # A change to another SDK capability should not force a notice adapter release.
-        contracts = project / "adapter-api/src/main/kotlin/com/sh1roko/sdjupocket/contracts/notice"
-        signature = "".join(
-            f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n"
-            for f in sorted(contracts.glob("*.kt"))
-        )
-        if not signature or signature != (ROOT / "notice/contract.sha256").read_text(encoding="utf-8"):
-            raise SystemExit("Review notice/contract.sha256 against the pinned SDK before building")
+        sdk = project / "adapter-api/src/main/kotlin/com/sh1roko/sdjupocket"
+        # data/model is shared with other contracts; pin only the four schedule inputs.
+        models = sdk / "data/model"
+        contracts = {
+            "notice": sorted((sdk / "contracts/notice").glob("*.kt")),
+            "schedule": [models / f"{name}.kt" for name in (
+                "ScheduleIndex", "ScheduleModels", "SchedulePayload", "SchoolSchedule"
+            )],
+        }
+        for module, files in contracts.items():
+            signature = "".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in files)
+            lock = ROOT / module / "contract.sha256"
+            if not signature or signature != lock.read_text(encoding="utf-8"):
+                raise SystemExit(f"Review {module}/contract.sha256 against the pinned SDK before building")
         command = [str(wrapper), "--no-daemon", "--no-watch-fs", "--console=plain"]
         if args.offline:
             command.append("--offline")

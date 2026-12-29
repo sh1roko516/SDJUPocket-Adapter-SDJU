@@ -1,17 +1,16 @@
-package com.sh1roko.sdjupocket.adapters.sdju.notice
+package com.sh1roko.sdjupocket.core.common
 
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
 
-// Adapted from SDJUPocket core/common/BoundedJson.kt for standalone portal responses.
 /**
  * Read one JSON object. Bound nesting before the platform's recursive parser runs, then
  * detect keys silently overwritten by Android. Callers separately limit bytes before reading.
  * The input may include private data, so do not propagate platform diagnostics or causes.
  */
-internal fun boundedJsonObject(raw: String, maxDepth: Int): JSONObject {
+fun boundedJsonObject(raw: String, maxDepth: Int): JSONObject {
     require(maxDepth in 1..32)
     try {
         val fields = countJsonFields(raw, maxDepth)

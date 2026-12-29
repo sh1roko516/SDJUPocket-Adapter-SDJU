@@ -7,6 +7,7 @@ import com.sh1roko.sdjupocket.contracts.notice.NoticeError
 import com.sh1roko.sdjupocket.contracts.notice.NoticeList
 import com.sh1roko.sdjupocket.contracts.notice.NoticeResource
 import com.sh1roko.sdjupocket.contracts.notice.NoticeResourceKind
+import com.sh1roko.sdjupocket.core.common.boundedJsonObject
 import java.time.Instant
 import java.time.ZoneId
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
