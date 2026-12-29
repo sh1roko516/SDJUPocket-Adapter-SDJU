@@ -1,8 +1,23 @@
 # 口袋电机 · 上海电机学院适配器
 
-这里维护[口袋电机](https://github.com/sh1roko516/SDJUPocket)使用的上海电机学院数据适配器。第一个独立模块 `:notice` 提供校务公告、一周安排和校内通知。应用从已审核的提交固定源码，使用时无需另装插件。
+这里维护[口袋电机](https://github.com/sh1roko516/SDJUPocket)使用的上海电机学院数据适配器。支持课表和资讯，模块可分别构建和接入。应用从已审核的提交固定源码，使用时无需另装插件。
 
-## 数据如何流动
+## 课表与教学日历
+
+[课表适配器](schedule/src/main/kotlin/com/sh1roko/sdjupocket/adapters/sdju/schedule/SdjuScheduleSource.kt)提供两种调用方式。在线取数时，宿主提供只接收 `YearMonth` 的读取函数，持有教务地址、凭据并限制响应大小。离线重读不需要创建网络客户端。
+
+```kotlin
+val source = SdjuScheduleSource { month -> session.readMonth(month) }
+val document = source.fetch(AcademicTerm(2026, 2))
+val semester = document.index.semester
+val offline = SdjuScheduleFormat.decode(document.term, document.payload)
+```
+
+- 第一学期请求学年起始年的 11 月，第二学期请求次年 5 月。在跨学期的响应中，根据每条记录的日期和周次回推学期首周的周一，只选择目标学期。教学日历保留没有课程的教学周。响应冲突无法消解时拒绝覆盖。
+- 在线响应上限为 1 MiB。`compactLegacy` 可在备份时压缩超限旧记录，并检查学期和逐日课程一致性。旧缓存读取不需要在线凭据。[测试](schedule/src/test/kotlin/com/sh1roko/sdjupocket/adapters/sdju/schedule/SdjuScheduleSourceTest.kt)使用虚构课表。
+- 应用根据当前学年与本地已有学期生成选择列表。学期切换、课表规则、手动课表和 ICS 由宿主处理。
+
+## 资讯
 
 1. 宿主创建绑定当前学校和账号的 `SdjuNoticeSession`，分别注册公开来源和可选的校内来源。
 2. [资讯来源](notice/src/main/kotlin/com/sh1roko/sdjupocket/adapters/sdju/notice/SdjuNoticeSources.kt)按[栏目规则](notice/src/main/kotlin/com/sh1roko/sdjupocket/adapters/sdju/notice/SdjuNoticeDirectory.kt)请求页面。公开列表要求 `publicOnly = true`。校内栏目解析门户配置和从零开始的页码。用户点开文章后才可能按宿主策略访问受保护的正文。
@@ -15,20 +30,20 @@
 
 ```sh
 python -B tools/prepare_sdk.py --sdk ../SDJUPocket-SDK
-./gradlew :notice:check :notice:publish
+./gradlew check publish
 ```
 
 Windows 使用 `.\gradlew.bat`。已有依赖缓存时，两条命令均可追加 `--offline`。测试采用[虚构的响应与会话](notice/src/test/kotlin/com/sh1roko/sdjupocket/adapters/sdju/notice)，不需要校园账号。
 
-- [资讯接口清单](notice/contract.sha256)记录当前使用的接口源码摘要。升级 SDK 时核对 `adapter-api/src/main/kotlin/com/sh1roko/sdjupocket/contracts/notice/` 的变化，必要时在该目录运行 `sha256sum *.kt` 并同步清单。宿主按接口版本和资讯清单校验，可单独升级未影响资讯的 SDK。
+- [课表](schedule/contract.sha256)与[资讯](notice/contract.sha256)分别记录所需的接口源码摘要。升级 SDK 时先核对变更，再根据 [准备脚本](tools/prepare_sdk.py) 中指定的文件重新计算清单。无需因为无关接口变化升级模块。
 - [接口](https://github.com/sh1roko516/SDJUPocket-SDK/tree/08db5f3ec6431eb9b50725dce1278c4a28f3129b/adapter-api)固定为 `adapter-api:0.1.0`。主机提供接口类，Android 自带 `org.json`。纯 JVM 调用方需自行提供这两项运行依赖。
-- 产物 `com.sh1roko.sdjupocket.adapters:sdju-notice:0.1.0` 的 JAR、源码包和依赖元数据在 `notice/build/repository/`。`:notice:publish` 只写入本地目录。主分支 CI 保留三天构建产物。
+- 本地 Maven 仓库位于 `build/repository/`，发布组为 `com.sh1roko.sdjupocket.adapters`。`sdju-schedule:0.1.0` 和 `sdju-notice:0.1.1` 共用 `sdju-json:0.1.0`。只构建课表可运行 `./gradlew :schedule:publish`，同时生成 JSON 支持包。主分支 CI 保留三天构建产物。
 - 宿主使用同一份源码和测试编译独立 JVM 模块，按提交、接口版本与文件摘要核对。原生适配器随应用构建和升级。声明式组件入口不接受 JAR。
 
 ## 修改和交付
 
 在本仓库修改学校接口、解析规则或样本。新增依赖、入口或请求域名时，需要宿主单独评审。先用合成响应覆盖正常和异常路径，更新版本与 [CHANGELOG](CHANGELOG.md)，提交后再在主仓用 `python -B tools/sdk/sdju.py --from ../SDJUPocket-Adapter-SDJU` 同步，审核差异并重新构建应用。不要提交真实网页、凭据、学生信息或带票据的链接。
 
-代码源自口袋电机 [第十三批基线](https://github.com/sh1roko516/SDJUPocket/tree/1740c4f89a717039d11636a9f08c477c27a8324c/adapters/sdju)。JSON 深度和重复字段检查沿用 [BoundedJson](https://github.com/sh1roko516/SDJUPocket/blob/1740c4f89a717039d11636a9f08c477c27a8324c/core/common/src/main/kotlin/com/sh1roko/sdjupocket/core/common/BoundedJson.kt)，调整为模块私有实现。
+代码源自口袋电机 [应用基线](https://github.com/sh1roko516/SDJUPocket/tree/1740c4f89a717039d11636a9f08c477c27a8324c/adapters/sdju)。JSON 深度和重复字段检查沿用 [BoundedJson](https://github.com/sh1roko516/SDJUPocket/blob/1740c4f89a717039d11636a9f08c477c27a8324c/core/common/src/main/kotlin/com/sh1roko/sdjupocket/core/common/BoundedJson.kt)。独立仓库用 `:json` 提供这个函数，主应用复用内容一致的 `:core:common`，避免在 APK 中生成重复类。
 
 [MIT 许可证](LICENSE)

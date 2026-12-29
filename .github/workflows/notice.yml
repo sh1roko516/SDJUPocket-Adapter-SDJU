@@ -1,4 +1,4 @@
-name: SDJU notice adapter
+name: SDJU adapters
 
 on:
   push:
@@ -35,11 +35,11 @@ jobs:
           java-version: '21'
       - name: Prepare SDK contract
         run: python3 -B tools/prepare_sdk.py --sdk .sdk
-      - name: Test and package SDJU notices
-        run: ./gradlew --no-daemon --console=plain :notice:check :notice:publish
+      - name: Test and package SDJU adapters
+        run: ./gradlew --no-daemon --console=plain check publish
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sdju-notice
-          path: notice/build/repository/
+          name: sdju-adapters
+          path: build/repository/
           if-no-files-found: error
           retention-days: 3
