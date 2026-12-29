@@ -48,6 +48,7 @@ def main():
         # data/model is shared with other contracts; pin only the four schedule inputs.
         models = sdk / "data/model"
         contracts = {
+            "academic": sorted((sdk / "contracts/academic").glob("*.kt")),
             "notice": sorted((sdk / "contracts/notice").glob("*.kt")),
             "schedule": [models / f"{name}.kt" for name in (
                 "ScheduleIndex", "ScheduleModels", "SchedulePayload", "SchoolSchedule"

@@ -1,6 +1,22 @@
 # 口袋电机 · 上海电机学院适配器
 
-这里维护[口袋电机](https://github.com/sh1roko516/SDJUPocket)使用的上海电机学院数据适配器。支持课表和资讯，模块可分别构建和接入。应用从已审核的提交固定源码，使用时无需另装插件。
+这里维护[口袋电机](https://github.com/sh1roko516/SDJUPocket)使用的上海电机学院数据适配器。教务、课表和资讯可分别构建和接入。应用从已审核的提交固定源码，使用时无需另装插件。
+
+## 考试、成绩与培养方案
+
+宿主为每次校园账号登录创建一个[教务来源](academic/src/main/kotlin/com/sh1roko/sdjupocket/adapters/sdju/academic/SdjuAcademicSource.kt)，三个栏目共享该实例。切换学校或账号后重新创建。以下代码在协程中按需调用，单独打开一个栏目只需调用对应的方法。
+
+```kotlin
+val source = SdjuAcademicSource { openAcademicSession() }
+val exams = source.exams()
+val terms = source.grades()
+val plan = source.plan()
+```
+
+- 宿主实现 [`SdjuAcademicSession`](academic/src/main/kotlin/com/sh1roko/sdjupocket/adapters/sdju/academic/SdjuAcademicSession.kt)。`login()` 完成统一认证并返回菜单 JSON，`read()` 接收站内路径和可选来源路径，返回去掉查询参数的最终路径与正文。宿主的 `JwglWeb` 持有凭据与 Cookie，检查请求、重定向、读取权限和响应大小。
+- 适配器首次读取时才创建会话，按菜单找到对应栏目。复用会话遇到 `SdjuSessionExpired` 时只重新登录一次。宿主可在调用的协程上下文提供 `AcademicReadGuard`，使等待中的旧请求在账号或页面失效后停止。
+- [考试与成绩解析](academic/src/main/kotlin/com/sh1roko/sdjupocket/adapters/sdju/academic/AcademicRecords.kt)按学期读取已公布成绩。部分学期读取失败时应检查 `GradeTerm.problem`，保留该学期原有快照。所有学期都失败时向调用方报告错误。[培养方案解析](academic/src/main/kotlin/com/sh1roko/sdjupocket/adapters/sdju/academic/TrainingPlan.kt)保留模块层级与完成情况。缓存、备份和界面由宿主管理。
+- [教务测试](academic/src/test/kotlin/com/sh1roko/sdjupocket/adapters/sdju/academic)提供可离线运行的会话和页面样本。单独运行 `./gradlew :academic:test` 即可检查解析与会话行为。
 
 ## 课表与教学日历
 
@@ -35,9 +51,9 @@ python -B tools/prepare_sdk.py --sdk ../SDJUPocket-SDK
 
 Windows 使用 `.\gradlew.bat`。已有依赖缓存时，两条命令均可追加 `--offline`。测试采用[虚构的响应与会话](notice/src/test/kotlin/com/sh1roko/sdjupocket/adapters/sdju/notice)，不需要校园账号。
 
-- [课表](schedule/contract.sha256)与[资讯](notice/contract.sha256)分别记录所需的接口源码摘要。升级 SDK 时先核对变更，再根据 [准备脚本](tools/prepare_sdk.py) 中指定的文件重新计算清单。无需因为无关接口变化升级模块。
+- [教务](academic/contract.sha256)、[课表](schedule/contract.sha256)与[资讯](notice/contract.sha256)分别记录所需的接口源码摘要。升级 SDK 时先核对变更，再根据 [准备脚本](tools/prepare_sdk.py) 中指定的文件重新计算清单。无需因为无关接口变化升级模块。
 - [接口](https://github.com/sh1roko516/SDJUPocket-SDK/tree/08db5f3ec6431eb9b50725dce1278c4a28f3129b/adapter-api)固定为 `adapter-api:0.1.0`。主机提供接口类，Android 自带 `org.json`。纯 JVM 调用方需自行提供这两项运行依赖。
-- 本地 Maven 仓库位于 `build/repository/`，发布组为 `com.sh1roko.sdjupocket.adapters`。`sdju-schedule:0.1.0` 和 `sdju-notice:0.1.1` 共用 `sdju-json:0.1.0`。只构建课表可运行 `./gradlew :schedule:publish`，同时生成 JSON 支持包。主分支 CI 保留三天构建产物。
+- 本地 Maven 仓库位于 `build/repository/`，发布组为 `com.sh1roko.sdjupocket.adapters`。`sdju-academic:0.1.0`、`sdju-schedule:0.1.0` 和 `sdju-notice:0.1.1` 共用 `sdju-json:0.1.0`。只构建教务可运行 `./gradlew :academic:publish`，同时生成 JSON 支持包。主分支 CI 保留三天构建产物。
 - 宿主使用同一份源码和测试编译独立 JVM 模块，按提交、接口版本与文件摘要核对。原生适配器随应用构建和升级。声明式组件入口不接受 JAR。
 
 ## 修改和交付
