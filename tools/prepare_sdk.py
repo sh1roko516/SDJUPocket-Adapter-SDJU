@@ -57,6 +57,8 @@ def main():
                 sdk / "contracts/electricity/ElectricityService.kt",
                 models / "ElecReading.kt", models / "ElectricityHistory.kt",
             ],
+            "map": [sdk / "contracts/map/CampusMapService.kt", sdk / "data/map/CampusGeometry.kt"],
+            "seats": [sdk / "contracts/seats/SeatService.kt", sdk / "data/remote/seat/SeatModels.kt"],
             "notice": sorted((sdk / "contracts/notice").glob("*.kt")),
             "schedule": [models / f"{name}.kt" for name in (
                 "ScheduleIndex", "ScheduleModels", "SchedulePayload", "SchoolSchedule"

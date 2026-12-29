@@ -1,6 +1,12 @@
 # 口袋电机 · 上海电机学院适配器
 
-这里维护[口袋电机](https://github.com/sh1roko516/SDJUPocket)使用的上海电机学院数据适配器。教务、课表、资讯、校园卡和宿舍用电可分别构建和接入。应用从已审核的提交固定源码，使用时无需另装插件。
+这里维护[口袋电机](https://github.com/sh1roko516/SDJUPocket)使用的上海电机学院数据适配器。教务、课表、资讯、校园卡、宿舍用电、空间预约和校园地图可分别构建和接入。应用从已审核的提交固定源码，使用时无需另装插件。
+
+## 空间预约与校园地图
+
+- [空间预约](seats/src/main/kotlin/com/sh1roko/sdjupocket/data/remote/seat/SdjuSeatSource.kt)的 `read` 回调只接收只读路径和查询参数。宿主限定允许的查询，完成认证并返回成功响应的 `data`。座位、研讨室、时段、当前预约、历史和违约记录共用此入口。预约提交和取消仍需用户在学校表单里确认。示例见[离线测试](seats/src/test/kotlin/com/sh1roko/sdjupocket/data/remote/seat/SdjuSeatSourceTest.kt)。
+- [校园地图](map/src/main/kotlin/com/sh1roko/sdjupocket/adapters/sdju/map/SdjuMapSource.kt)通过 `fetch` 获取学校公开的 GeoJSON 和地点。宿主核对域名、路径和体积上限，先解码再保存。两个校区各自保留底图和地点缓存，读取旧版地点数组无需联网。定位权限、设备坐标和离线文件均由宿主管理。示例见[合成地图](map/src/test/kotlin/com/sh1roko/sdjupocket/data/map/CampusMapCoordinatesTest.kt)。
+- `./gradlew :seats:publish :map:publish` 在本地生成 `sdju-seats`、`sdju-map` 和共用的 `sdju-json`。两个适配器版本独立，更新其中之一无需重新同步另一个。
 
 ## 宿舍用电与校园卡
 
@@ -63,7 +69,7 @@ python -B tools/prepare_sdk.py --sdk ../SDJUPocket-SDK
 
 Windows 使用 `.\gradlew.bat`。已有依赖缓存时，两条命令均可追加 `--offline`。测试采用[虚构的响应与会话](notice/src/test/kotlin/com/sh1roko/sdjupocket/adapters/sdju/notice)，不需要校园账号。
 
-- [教务](academic/contract.sha256)、[课表](schedule/contract.sha256)、[资讯](notice/contract.sha256)、[校园卡](card/contract.sha256)与[宿舍用电](electricity/contract.sha256)分别记录所需的接口源码摘要。升级 SDK 时先核对变更，再根据[准备脚本](tools/prepare_sdk.py)中指定的文件重新计算清单。无需因为无关接口变化升级模块。
+- [教务](academic/contract.sha256)、[课表](schedule/contract.sha256)、[资讯](notice/contract.sha256)、[校园卡](card/contract.sha256)、[宿舍用电](electricity/contract.sha256)、[预约](seats/contract.sha256)与[地图](map/contract.sha256)分别记录所需的接口源码摘要。升级 SDK 时先核对变更，再根据[准备脚本](tools/prepare_sdk.py)中指定的文件重新计算清单。无需因为无关接口变化升级模块。
 - [接口](https://github.com/sh1roko516/SDJUPocket-SDK/tree/08db5f3ec6431eb9b50725dce1278c4a28f3129b/adapter-api)固定为 `adapter-api:0.1.0`。宿主提供接口类，Android 自带 `org.json`。纯 JVM 调用方按需提供这两项运行依赖。`:epay` 与 `:json` 两个公共模块不依赖 SDK。
 - 本地 Maven 仓库位于 `build/repository/`，发布组为 `com.sh1roko.sdjupocket.adapters`。运行 `./gradlew :card:publish` 会同时生成 `sdju-card`、`sdju-epay` 和 `sdju-json`。运行 `./gradlew :electricity:publish` 可单独生成 `sdju-electricity`。[各模块版本](gradle.properties)独立维护。主分支 CI 保留三天构建产物。
 - 宿主使用同一份源码和测试编译独立 JVM 模块，按提交、接口版本与文件摘要核对。原生适配器随应用构建和升级。声明式组件入口不接受 JAR。

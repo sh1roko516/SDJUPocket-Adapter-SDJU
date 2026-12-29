@@ -1,0 +1,3 @@
+dependencies {
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0")
+}
