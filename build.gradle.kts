@@ -14,6 +14,7 @@ subprojects {
     apply(plugin = "maven-publish")
 
     val module = name
+    val usesJsonReader = module in setOf("academic", "epay", "notice", "schedule")
     group = "com.sh1roko.sdjupocket.adapters"
     version = providers.gradleProperty("${module}Version").get()
     extensions.configure<JavaPluginExtension> {
@@ -30,12 +31,12 @@ subprojects {
         add("compileOnly", "org.json:json:20240303")
         add("testImplementation", "org.json:json:20240303")
         add("testImplementation", "junit:junit:4.13.2")
-        if (module != "json") {
+        if (module != "json" && module != "epay") {
             val contracts = "com.sh1roko.sdjupocket:adapter-api:$sdkApi"
             add("compileOnly", contracts)
             add("testImplementation", contracts)
-            add("implementation", project(":json"))
         }
+        if (usesJsonReader) add("implementation", project(":json"))
     }
 
     extensions.configure<PublishingExtension> {
@@ -57,5 +58,5 @@ subprojects {
         dependsOn("check")
     }
     // Keep an individual adapter's local Maven repository self-contained.
-    if (module != "json") tasks.named("publish") { dependsOn(":json:publish") }
+    if (usesJsonReader) tasks.named("publish") { dependsOn(":json:publish") }
 }
