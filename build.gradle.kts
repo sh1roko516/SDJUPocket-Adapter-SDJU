@@ -14,7 +14,7 @@ subprojects {
     apply(plugin = "maven-publish")
 
     val module = name
-    val usesJsonReader = module in setOf("academic", "epay", "notice", "schedule")
+    val usesJsonReader = module in setOf("academic", "epay", "map", "notice", "schedule")
     group = "com.sh1roko.sdjupocket.adapters"
     version = providers.gradleProperty("${module}Version").get()
     extensions.configure<JavaPluginExtension> {
