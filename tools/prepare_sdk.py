@@ -1,6 +1,7 @@
 """Build the pinned contract from committed SDK inputs in a temporary project."""
 
 import argparse
+import hashlib
 from io import BytesIO
 import os
 from pathlib import Path
@@ -43,6 +44,14 @@ def main():
         actual = property_value(project / "gradle.properties", "adapterApiVersion", r"\d+\.\d+\.\d+")
         if actual != version:
             raise SystemExit(f"Expected adapter-api {version}, found {actual} at {revision}")
+        # A change to another SDK capability should not force a notice adapter release.
+        contracts = project / "adapter-api/src/main/kotlin/com/sh1roko/sdjupocket/contracts/notice"
+        signature = "".join(
+            f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n"
+            for f in sorted(contracts.glob("*.kt"))
+        )
+        if not signature or signature != (ROOT / "notice/contract.sha256").read_text(encoding="utf-8"):
+            raise SystemExit("Review notice/contract.sha256 against the pinned SDK before building")
         command = [str(wrapper), "--no-daemon", "--no-watch-fs", "--console=plain"]
         if args.offline:
             command.append("--offline")
