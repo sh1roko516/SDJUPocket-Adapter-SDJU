@@ -1,5 +1,6 @@
 package com.sh1roko.sdjupocket.adapters.sdju.schedule
 
+import com.sh1roko.sdjupocket.data.model.SchoolCalendar
 import com.sh1roko.sdjupocket.core.common.boundedJsonObject
 import com.sh1roko.sdjupocket.data.model.AcademicTerm
 import com.sh1roko.sdjupocket.data.model.ScheduleIndex
@@ -17,6 +18,7 @@ import org.json.JSONObject
 /** The authenticated host request accepts only a month. It never exposes tokens or an HTTP client. */
 class SdjuScheduleSource(private val readMonth: suspend (YearMonth) -> String) : SchoolScheduleSource {
     override suspend fun fetch(term: AcademicTerm): SchoolScheduleDocument {
+        if (!SdjuScheduleFormat.calendar.supports(term)) throw SchoolScheduleError("本校没有该学期")
         // getSchedules returns a seven-month window straddling semester boundaries.
         val month = if (term.number == 1) YearMonth.of(term.startYear, 11) else YearMonth.of(term.startYear + 1, 5)
         val raw = readMonth(month)
@@ -31,6 +33,8 @@ class SdjuScheduleSource(private val readMonth: suspend (YearMonth) -> String) :
 
 /** The same school layout is used by the network response, SQLite, legacy preferences and backups. */
 object SdjuScheduleFormat : SchoolScheduleFormat {
+    val calendar = SchoolCalendar.Legacy
+
     override fun decode(term: AcademicTerm, payload: String): ScheduleIndex = parse(readObject(payload), term)
 
     override fun acceptsBackup(term: AcademicTerm?, payload: String): Boolean {
@@ -138,7 +142,7 @@ object SdjuScheduleFormat : SchoolScheduleFormat {
                     ?: throw SchoolScheduleError("教务课表周次无效")
                 if (week == 0 || !item.optBoolean("teachingWeek", true)) continue
                 val monday = Semester.startOf(date, week)
-                if (!term.containsStart(monday)) continue
+                if (!SdjuScheduleFormat.calendar.containsStart(term, monday)) continue
                 val calendar = calendars.getOrPut(monday) { Calendar() }
                 calendar.weeks.add(week)
                 val type = item.integer("type", -1) ?: throw SchoolScheduleError("教务课表课程类型无效")
@@ -167,7 +171,7 @@ object SdjuScheduleFormat : SchoolScheduleFormat {
         if (calendar.lessons.isEmpty() && calendars.values.any { it.hasCourse }) {
             throw SchoolScheduleError("教务系统返回的课程信息无法识别")
         }
-        val result = ScheduleIndex.Builder(Semester(monday, calendar.weeks.max()))
+        val result = ScheduleIndex.Builder(Semester(monday, calendar.weeks.max()), SdjuScheduleFormat.calendar)
         for (lesson in calendar.lessons) with(lesson) {
             result.add(date, week, name, place, start, end)
         }
