@@ -1,0 +1,21 @@
+{
+  "format": 5,
+  "kind": "extension",
+  "id": "schedule.sdju",
+  "name": "模拟教务课表",
+  "version": "1.0.0",
+  "entry": "main.js",
+  "execution": "service@1",
+  "dependencies": { "school.sdju": "1.0.0" },
+  "permissions": ["school.query"],
+  "requests": [
+    { "provider": "school.sdju", "session": "sdju.jwgl.session@1", "operation": "demo.schedule.read" }
+  ],
+  "settings": [],
+  "inputs": [],
+  "requires": [],
+  "provides": ["schedule.source@1"],
+  "samples": [
+    { "capability": "schedule.source@1", "preview": "按周读取当前模拟账号的课表，包含课程、教师、教室和节次" }
+  ]
+}
