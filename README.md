@@ -2,6 +2,10 @@
 
 这里维护[口袋电机](https://github.com/sh1roko516/SDJUPocket)使用的上海电机学院数据适配器。教务、课表、资讯、校园卡、宿舍用电、空间预约和校园地图可分别构建和接入。应用从已审核的提交固定源码，使用时无需另装插件。
 
+## Dev 44 插件预览
+
+[模拟教务课表](platform-preview/schedule/) 可单独打包为 `schedule.sdju.sdplugin`，在 Dev 中为「课表服务」提供按周查询的 `schedule.source@1`。示例只读宿主在本机模拟的课程，与正式版 Kotlin 课表模块独立构建。
+
 ## 空间预约与校园地图
 
 - [空间预约](seats/src/main/kotlin/com/sh1roko/sdjupocket/data/remote/seat/SdjuSeatSource.kt)的 `read` 回调只接收只读路径和查询参数。宿主限定允许的查询，完成认证并返回成功响应的 `data`。座位、研讨室、时段、当前预约、历史和违约记录共用此入口。预约提交和取消仍需用户在学校表单里确认。示例见[离线测试](seats/src/test/kotlin/com/sh1roko/sdjupocket/data/remote/seat/SdjuSeatSourceTest.kt)。
