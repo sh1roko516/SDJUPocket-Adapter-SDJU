@@ -1,0 +1,21 @@
+{
+  "format": 5,
+  "kind": "extension",
+  "id": "schedule.jwgl",
+  "name": "教务课表 · 上海电机学院",
+  "version": "1.0.0",
+  "entry": "main.js",
+  "execution": "service@1",
+  "dependencies": { "school.sdju": "1.0.0" },
+  "permissions": ["school.query"],
+  "requests": [
+    { "provider": "school.sdju", "session": "sdju.jwgl.session@1", "operation": "jwgl.schedule.read" }
+  ],
+  "settings": [],
+  "inputs": [],
+  "requires": [],
+  "provides": ["schedule.source@1"],
+  "samples": [
+    { "capability": "schedule.source@1", "preview": "读取已登录校园账号的学期、每日课次和指定周课表" }
+  ]
+}
