@@ -63,3 +63,18 @@ test('拒绝错周、错学期、错误时段和缺失信息', async () => {
     await assert.rejects(read({ ...first, lessons: [{ ...first.lessons[0], ...bad }] }), TypeError)
   }
 })
+
+test('保留教务采集时间、教师及满课表，拒绝错误时间和第 36 门', async () => {
+  const lessons = Array.from({ length: 35 }, (_, n) => ({
+    day: n % 7 + 1, slot: Math.floor(n / 7) + 1, span: 1,
+    context: '学期课程'.repeat(6) + n, place: '实验室', teacher: '老师' + n,
+  }))
+  const full = { ...first, lessons, updatedAt: 1812345678900, counts: [Array(7).fill(5)] }
+  const result = await read(full)
+  assert.equal(result.updatedAt, full.updatedAt)
+  assert.equal(result.courses[34].teacher, '老师34')
+  assert.ok(Buffer.byteLength(JSON.stringify(result)) > 4096)
+  assert.ok(Buffer.byteLength(JSON.stringify(result)) <= 12288)
+  await assert.rejects(read({ ...full, updatedAt: 0 }), TypeError)
+  await assert.rejects(read({ ...full, lessons: [...lessons, lessons[0]] }), TypeError)
+})
