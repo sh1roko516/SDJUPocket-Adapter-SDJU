@@ -23,11 +23,13 @@ async function read(ctx: Context, query: ScheduleRequest) {
       span < 1 || slot + span > 6) throw new TypeError('Invalid slot')
     const time = row.startTime === undefined && row.endTime === undefined ? {} :
       { startTime: row.startTime, endTime: row.endTime }
-    return { id: String(id + 1), name: context, room: place, day, first: slot, last: slot + span - 1, teacher: '', ...time }
+    return { id: String(id + 1), name: context, room: place, day, first: slot, last: slot + span - 1,
+      teacher: row.teacher === undefined ? '' : row.teacher, ...time }
   })
   const summary = {
     term: page.term, start: page.start, weeks: page.weeks, week: page.week, courses,
     terms: page.terms, counts: page.counts,
+    ...(page.updatedAt === undefined ? {} : { updatedAt: page.updatedAt }),
   }
   // Prefer a readable week when the optional semester-wide catalog exceeds the
   // service budget or uses a name outside the supported label format.
