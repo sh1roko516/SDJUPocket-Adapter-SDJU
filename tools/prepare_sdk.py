@@ -61,7 +61,7 @@ def main():
             "seats": [sdk / "contracts/seats/SeatService.kt", sdk / "data/remote/seat/SeatModels.kt"],
             "notice": sorted((sdk / "contracts/notice").glob("*.kt")),
             "schedule": [models / f"{name}.kt" for name in (
-                "ScheduleIndex", "ScheduleModels", "SchedulePayload", "SchoolSchedule"
+                "ScheduleIndex", "ScheduleModels", "SchedulePayload", "SchoolCalendar", "SchoolSchedule"
             )],
         }
         for module, files in contracts.items():

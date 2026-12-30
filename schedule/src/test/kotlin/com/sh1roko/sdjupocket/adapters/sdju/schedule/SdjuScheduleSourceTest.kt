@@ -11,6 +11,16 @@ import org.junit.Test
 class SdjuScheduleSourceTest {
     private val autumn = AcademicTerm(2026, 1)
     private val spring = AcademicTerm(2026, 2)
+    @Test fun anotherSchoolsTermCannotStartASpringRequest() = runBlocking {
+        val foreign = AcademicTerm(2026, 3)
+        val source = SdjuScheduleSource { error("Unexpected campus request") }
+        assertTrue(runCatching { source.fetch(foreign) }.exceptionOrNull() is SchoolScheduleError)
+        val index = SdjuScheduleFormat.decode(autumn, sample)
+        assertSame(SdjuScheduleFormat.calendar, index.calendar)
+        assertEquals(5, index.calendar.slots.size)
+        assertFalse(SdjuScheduleFormat.acceptsBackup(foreign, sample))
+    }
+
     private val sample = """{"2026-09-07":[
         {"weekIndex":1,"context":"Aa","startTime":"8:10","endTime":"09:40:00"},
         {"weekIndex":1,"context":"坏数据","startTime":"24:00"},

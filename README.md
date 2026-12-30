@@ -70,13 +70,13 @@ python -B tools/prepare_sdk.py --sdk ../SDJUPocket-SDK
 Windows 使用 `.\gradlew.bat`。已有依赖缓存时，两条命令均可追加 `--offline`。测试采用[虚构的响应与会话](notice/src/test/kotlin/com/sh1roko/sdjupocket/adapters/sdju/notice)，不需要校园账号。
 
 - [教务](academic/contract.sha256)、[课表](schedule/contract.sha256)、[资讯](notice/contract.sha256)、[校园卡](card/contract.sha256)、[宿舍用电](electricity/contract.sha256)、[预约](seats/contract.sha256)与[地图](map/contract.sha256)分别记录所需的接口源码摘要。升级 SDK 时先核对变更，再根据[准备脚本](tools/prepare_sdk.py)中指定的文件重新计算清单。无需因为无关接口变化升级模块。
-- [接口](https://github.com/sh1roko516/SDJUPocket-SDK/tree/08db5f3ec6431eb9b50725dce1278c4a28f3129b/adapter-api)固定为 `adapter-api:0.1.0`。宿主提供接口类，Android 自带 `org.json`。纯 JVM 调用方按需提供这两项运行依赖。`:epay` 与 `:json` 两个公共模块不依赖 SDK。
+- [接口](https://github.com/sh1roko516/SDJUPocket-SDK/tree/0ce92d18e3534617ed5ab83dfd7c90738b6801ae/adapter-api)固定为 `adapter-api:0.2.0`。宿主提供接口类，Android 自带 `org.json`。纯 JVM 调用方按需提供这两项运行依赖。`:epay` 与 `:json` 两个公共模块不依赖 SDK。
 - 本地 Maven 仓库位于 `build/repository/`，发布组为 `com.sh1roko.sdjupocket.adapters`。运行 `./gradlew :card:publish` 会同时生成 `sdju-card`、`sdju-epay` 和 `sdju-json`。运行 `./gradlew :electricity:publish` 可单独生成 `sdju-electricity`。[各模块版本](gradle.properties)独立维护。主分支 CI 保留三天构建产物。
 - 宿主使用同一份源码和测试编译独立 JVM 模块，按提交、接口版本与文件摘要核对。原生适配器随应用构建和升级。声明式组件入口不接受 JAR。
 
 ## 独立发行
 
-[发行工作流](.github/workflows/notice.yml)在主分支构建后生成两份压缩包和一份摘要，构建产物保留三天。[发行版本](gradle.properties)由 `adapterBundleVersion` 指定，独立于应用、SDK 和各业务模块。例如发行包 0.1.0 可同时包含资讯 0.1.1 和课表 0.1.0。
+[发行工作流](.github/workflows/notice.yml)在主分支构建后生成两份压缩包和一份摘要，构建产物保留三天。[发行版本](gradle.properties)由 `adapterBundleVersion` 指定，独立于应用、SDK 和各业务模块。例如发行包 0.2.0 可同时包含资讯 0.1.1 和课表 0.2.0。
 
 | 文件 | 用途 |
 | --- | --- |
@@ -96,8 +96,8 @@ python -B tools/package_release.py --verify-sources build/release/sdju-sources.z
 
 ### 创建发行草稿
 
-1. 提交并合入模块版本、发行版本与更新记录。在 GitHub Actions 的 **SDJU adapters** 中选择 **main**，填写与 `adapterBundleVersion` 一致的三段版本号，例如 `0.1.0`。留空只做构建。
-2. 工作流检查产物后以运行对应的提交创建 `v0.1.0` 形式的草稿。默认构建只读仓库，仅草稿任务具有写权限。已有同名标签、草稿或版本时停止，不覆盖已有内容。
+1. 提交并合入模块版本、发行版本与更新记录。在 GitHub Actions 的 **SDJU adapters** 中选择 **main**，填写与 `adapterBundleVersion` 一致的三段版本号，例如 `0.2.0`。留空只做构建。
+2. 工作流检查产物后以运行对应的提交创建 `v0.2.0` 形式的草稿。默认构建只读仓库，仅草稿任务具有写权限。已有同名标签、草稿或版本时停止，不覆盖已有内容。
 3. 维护者复核目标提交、发行说明、接口变更及压缩包后再手动发布。主应用仍需同步、审核和重新构建。
 
 ## 修改和交付
