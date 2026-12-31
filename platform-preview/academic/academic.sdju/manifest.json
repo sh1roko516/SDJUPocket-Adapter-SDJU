@@ -1,0 +1,21 @@
+{
+  "format": 5,
+  "kind": "extension",
+  "id": "academic.sdju",
+  "name": "模拟考试与成绩",
+  "version": "1.0.0",
+  "entry": "main.js",
+  "execution": "service@1",
+  "dependencies": { "school.sdju": "1.0.0" },
+  "permissions": ["school.query"],
+  "requests": [
+    { "provider": "school.sdju", "session": "sdju.jwgl.session@1", "operation": "demo.academic.read" }
+  ],
+  "settings": [],
+  "inputs": [],
+  "requires": [],
+  "provides": ["academic.source@1"],
+  "samples": [
+    { "capability": "academic.source@1", "preview": "读取虚构考试安排、已公布成绩和学期绩点" }
+  ]
+}
